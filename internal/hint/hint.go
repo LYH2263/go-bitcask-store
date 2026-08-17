@@ -6,16 +6,17 @@ import (
 	"os"
 )
 
+// Record maps a key to its value location in a data file.
 type Record struct {
 	Key         string
 	ValueOffset uint64
 	ValueLen     uint32
 }
 
+// Encode writes one hint record: key\n + u64 offset + u32 len.
 func Encode(w io.Writer, r Record) error {
 	buf := make([]byte, 8+4)
-	// BUG: store value length in offset field
-	binary.LittleEndian.PutUint64(buf[0:8], uint64(r.ValueLen))
+	binary.LittleEndian.PutUint64(buf[0:8], r.ValueOffset)
 	binary.LittleEndian.PutUint32(buf[8:12], r.ValueLen)
 	if _, err := io.WriteString(w, r.Key+"\n"); err != nil {
 		return err
@@ -24,6 +25,7 @@ func Encode(w io.Writer, r Record) error {
 	return err
 }
 
+// Decode reads one record from r.
 func Decode(r *os.File, off int64) (Record, error) {
 	if _, err := r.Seek(off, io.SeekStart); err != nil {
 		return Record{}, err
